@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "frozen": true,
+  "requirements": [
+    {
+      "id": "R1",
+      "source": "template",
+      "text": "The named first action advances the live rules and succeeds.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "place-1-0"
+        ],
+        "expect": "st === \"playing\" && s.turn === 1 && s.ok"
+      }
+    },
+    {
+      "id": "R2",
+      "source": "template",
+      "text": "A newcomer can understand the goal and first action on the opening screen in both locales.",
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R3",
+      "source": "template",
+      "text": "Play on both screen sizes, reach an ending, and resume a paused run.",
+      "check": {
+        "kind": "play"
+      }
+    }
+  ]
+}

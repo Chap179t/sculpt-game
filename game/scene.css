@@ -1,0 +1,5 @@
+.annotation.endpoint { background: var(--ga-ink); color: var(--ga-surface); border-radius: var(--ga-radius-edge); }
+.annotation.legend { border: var(--ga-border) solid var(--ga-ink); }
+.annotation.job-grade { font-size: var(--ga-type-label); border: var(--ga-border) solid var(--ga-ink); }
+.target.piece { white-space: nowrap; }
+.target.piece .symbol { margin-inline-end: 0; }

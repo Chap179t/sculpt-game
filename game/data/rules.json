@@ -1,0 +1,33 @@
+{
+  "rounds": 18,
+  "browserTier": 2,
+  "budgets": [
+    15,
+    11,
+    10
+  ],
+  "targets": [
+    7,
+    9,
+    13
+  ],
+  "cost": [
+    1,
+    4
+  ],
+  "length": 4,
+  "tolerances": [
+    4,
+    1,
+    0
+  ],
+  "moves": [
+    15,
+    12,
+    10
+  ],
+  "roughness": 0.35,
+  "extra": 3,
+  "reserve": 2,
+  "family": "builder-sandbox"
+}

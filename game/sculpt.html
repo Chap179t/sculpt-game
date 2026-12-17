@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Sculpt Studio — Blender 雕刻學習</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; font-family: 'Segoe UI', system-ui, sans-serif; color: #e0e0e0; }
+    
+    #app { width: 100%; height: 100%; position: relative; }
+    
+    /* 3D Canvas */
+    #sculpt-canvas { width: 100%; height: 100%; display: block; }
+    
+    /* HUD Overlay */
+    #hud {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 10;
+    }
+    
+    /* Top bar */
+    #top-bar {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: auto;
+    }
+    
+    #tool-panel {
+      display: flex; gap: 6px; background: rgba(20, 20, 40, 0.85);
+      border-radius: 10px; padding: 6px; backdrop-filter: blur(8px);
+    }
+    
+    .tool-btn {
+      width: 52px; height: 52px; border: 2px solid transparent;
+      border-radius: 8px; background: rgba(255,255,255,0.08);
+      color: #ccc; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; transition: all 0.15s;
+    }
+    .tool-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .tool-btn.active { border-color: #4fc3f7; background: rgba(79,195,247,0.2); color: #4fc3f7; }
+    .tool-btn .icon { font-size: 20px; }
+    .tool-btn .label { font-size: 9px; letter-spacing: 0.5px; }
+    
+    #stats-panel {
+      display: flex; gap: 16px; background: rgba(20, 20, 40, 0.85);
+      border-radius: 10px; padding: 8px 14px; backdrop-filter: blur(8px);
+      font-size: 13px;
+    }
+    .stat { display: flex; align-items: center; gap: 4px; }
+    .stat .val { color: #4fc3f7; font-weight: 600; }
+    
+    /* Bottom panel - brush settings */
+    #brush-panel {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; align-items: center;
+      background: rgba(20, 20, 40, 0.85); border-radius: 10px;
+      padding: 8px 16px; backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    
+    .brush-control { display: flex; align-items: center; gap: 6px; }
+    .brush-control label { font-size: 11px; color: #999; min-width: 32px; }
+    .brush-control input[type=range] {
+      width: 100px; height: 4px; -webkit-appearance: none;
+      background: rgba(255,255,255,0.15); border-radius: 2px; outline: none;
+    }
+    .brush-control input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px;
+      border-radius: 50%; background: #4fc3f7; cursor: pointer;
+    }
+    .brush-control .value { font-size: 12px; color: #4fc3f7; min-width: 28px; text-align: right; }
+    
+    /* Info panel */
+    #info-panel {
+      position: absolute; bottom: 70px; left: 12px;
+      background: rgba(20, 20, 40, 0.85); border-radius: 10px;
+      padding: 10px 14px; backdrop-filter: blur(8px);
+      font-size: 12px; max-width: 280px; pointer-events: auto;
+    }
+    #info-panel h3 { font-size: 13px; color: #4fc3f7; margin-bottom: 6px; }
+    #info-panel p { color: #999; line-height: 1.5; }
+    #info-panel .tip { color: #66bb6a; margin-top: 4px; }
+    
+    /* Ready screen */
+    #ready-screen {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; background: rgba(10, 10, 30, 0.92);
+      z-index: 100; pointer-events: auto;
+    }
+    #ready-screen h1 { font-size: 36px; color: #4fc3f7; margin-bottom: 8px; }
+    #ready-screen .subtitle { font-size: 16px; color: #888; margin-bottom: 24px; }
+    #ready-screen .description { font-size: 14px; color: #aaa; max-width: 500px; text-align: center; line-height: 1.6; margin-bottom: 32px; }
+    #ready-screen .keys { display: flex; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; justify-content: center; }
+    #ready-screen .key-group { text-align: center; }
+    #ready-screen .key-group .key { 
+      display: inline-block; background: rgba(255,255,255,0.1); 
+      border-radius: 6px; padding: 6px 14px; font-size: 13px;
+      color: #4fc3f7; margin-bottom: 4px;
+    }
+    #ready-screen .key-group .desc { font-size: 11px; color: #666; }
+    
+    .start-btn {
+      background: #4fc3f7; color: #0a0a1e; border: none;
+      padding: 14px 40px; font-size: 16px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; transition: all 0.2s;
+    }
+    .start-btn:hover { background: #81d4fa; transform: scale(1.05); }
+    
+    /* Mesh stats */
+    #mesh-stats {
+      position: absolute; top: 70px; right: 12px;
+      background: rgba(20, 20, 40, 0.85); border-radius: 10px;
+      padding: 8px 14px; backdrop-filter: blur(8px);
+      font-size: 11px; color: #666; pointer-events: auto;
+    }
+    #mesh-stats span { color: #4fc3f7; }
+    
+    /* Model selector */
+    #model-selector {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; background: rgba(20, 20, 40, 0.85);
+      border-radius: 10px; padding: 6px 10px; backdrop-filter: blur(8px);
+      pointer-events: auto; align-items: center;
+    }
+    #model-selector label {
+      font-size: 11px; color: #888; margin-right: 4px;
+    }
+    .model-btn {
+      width: 44px; height: 44px; border: 2px solid transparent;
+      border-radius: 8px; background: rgba(255,255,255,0.06);
+      color: #aaa; font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s; position: relative;
+    }
+    .model-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .model-btn.active { border-color: #4fc3f7; background: rgba(79,195,247,0.15); color: #4fc3f7; }
+    .model-btn .name {
+      position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+      font-size: 9px; color: #666; white-space: nowrap;
+    }
+    .model-btn.active .name { color: #4fc3f7; }
+    
+    /* Reference panel */
+    #ref-panel {
+      position: absolute; top: 70px; right: 12px; width: 280px;
+      background: rgba(20, 20, 40, 0.9); border-radius: 12px;
+      backdrop-filter: blur(10px); pointer-events: auto;
+      border: 1px solid rgba(79, 195, 247, 0.15);
+      overflow: hidden; transition: all 0.3s;
+    }
+    #ref-panel.collapsed { width: 36px; }
+    #ref-panel.collapsed .ref-content { display: none; }
+    #ref-panel.collapsed #ref-toggle { transform: rotate(180deg); }
+    
+    #ref-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+    }
+    #ref-header h3 { font-size: 12px; color: #4fc3f7; margin: 0; }
+    #ref-toggle { 
+      color: #4fc3f7; font-size: 14px; cursor: pointer;
+      background: none; border: none; transition: transform 0.2s;
+    }
+    
+    .ref-content { padding: 8px 10px; }
+    
+    .ref-canvas-wrap {
+      width: 100%; height: 220px; background: rgba(0,0,0,0.3);
+      border-radius: 8px; margin-bottom: 8px; position: relative;
+      overflow: hidden;
+    }
+    .ref-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+    
+    .ref-view-controls {
+      display: flex; gap: 4px; margin-bottom: 8px; justify-content: center;
+    }
+    .ref-view-btn {
+      padding: 3px 8px; font-size: 10px; border-radius: 4px;
+      background: rgba(255,255,255,0.06); color: #888;
+      border: 1px solid transparent; cursor: pointer;
+    }
+    .ref-view-btn:hover { background: rgba(255,255,255,0.12); color: #ccc; }
+    .ref-view-btn.active { border-color: #4fc3f7; color: #4fc3f7; }
+    
+    .ref-info { font-size: 11px; line-height: 1.6; }
+    .ref-info .ref-name { color: #4fc3f7; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    .ref-info .ref-desc { color: #999; margin-bottom: 6px; }
+    .ref-info .ref-tips { color: #66bb6a; font-size: 10px; }
+    .ref-info .ref-tips li { margin-bottom: 2px; }
+    .ref-info .ref-parts { color: #888; font-size: 10px; margin-top: 4px; }
+    .ref-info .ref-parts span { color: #aaa; }
+    
+    /* Tutorial steps panel */
+    #tutorial-panel {
+      position: absolute; bottom: 70px; right: 12px; width: 280px;
+      background: rgba(20, 20, 40, 0.92); border-radius: 12px;
+      backdrop-filter: blur(10px); pointer-events: auto;
+      border: 1px solid rgba(102, 187, 106, 0.2);
+      overflow: hidden; transition: all 0.3s;
+    }
+    #tutorial-panel.collapsed { width: 36px; }
+    #tutorial-panel.collapsed .tut-content { display: none; }
+    #tutorial-panel.collapsed #tut-toggle { transform: rotate(180deg); }
+    
+    #tut-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      cursor: pointer;
+    }
+    #tut-header h3 { font-size: 12px; color: #66bb6a; margin: 0; }
+    #tut-toggle {
+      color: #66bb6a; font-size: 14px; cursor: pointer;
+      background: none; border: none; transition: transform 0.2s;
+    }
+    
+    .tut-content { padding: 8px 10px; }
+    
+    .tut-progress {
+      display: flex; gap: 3px; margin-bottom: 8px;
+    }
+    .tut-dot {
+      flex: 1; height: 4px; border-radius: 2px;
+      background: rgba(255,255,255,0.1); cursor: pointer;
+      transition: background 0.2s;
+    }
+    .tut-dot.done { background: #66bb6a; }
+    .tut-dot.current { background: #4fc3f7; }
+    
+    .tut-step-info {
+      background: rgba(0,0,0,0.25); border-radius: 8px;
+      padding: 8px 10px; margin-bottom: 8px;
+    }
+    .tut-step-num { font-size: 10px; color: #66bb6a; font-weight: 600; }
+    .tut-step-title { font-size: 13px; color: #e0e0e0; font-weight: 600; margin: 2px 0; }
+    .tut-step-desc { font-size: 11px; color: #999; line-height: 1.5; }
+    .tut-step-tool {
+      display: inline-block; margin-top: 4px; padding: 2px 8px;
+      border-radius: 4px; font-size: 10px;
+      background: rgba(79,195,247,0.15); color: #4fc3f7;
+    }
+    
+    .tut-controls {
+      display: flex; gap: 6px; justify-content: center;
+    }
+    .tut-btn {
+      padding: 5px 12px; font-size: 11px; border-radius: 6px;
+      background: rgba(255,255,255,0.08); color: #ccc;
+      border: 1px solid transparent; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tut-btn:hover { background: rgba(255,255,255,0.15); color: #fff; }
+    .tut-btn.primary { background: rgba(102,187,106,0.2); color: #66bb6a; border-color: rgba(102,187,106,0.3); }
+    .tut-btn.primary:hover { background: rgba(102,187,106,0.3); }
+    .tut-btn:disabled { opacity: 0.4; cursor: default; }
+    
+    /* Controls reference panel */
+    #controls-ref {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 520px; max-height: 80vh; overflow-y: auto;
+      background: rgba(15, 15, 35, 0.96); border-radius: 14px;
+      backdrop-filter: blur(16px); z-index: 500;
+      border: 1px solid rgba(79, 195, 247, 0.25);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none; pointer-events: auto;
+    }
+    #controls-ref.visible { display: block; }
+    
+    #controls-ref-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      position: sticky; top: 0; background: rgba(15, 15, 35, 0.98);
+      border-radius: 14px 14px 0 0;
+    }
+    #controls-ref-header h2 { font-size: 16px; color: #4fc3f7; margin: 0; }
+    #controls-ref-close {
+      background: none; border: none; color: #888; font-size: 18px;
+      cursor: pointer; padding: 4px 8px;
+    }
+    #controls-ref-close:hover { color: #fff; }
+    
+    .ctrl-section { padding: 10px 18px; }
+    .ctrl-section h3 {
+      font-size: 12px; color: #66bb6a; margin: 0 0 6px 0;
+      text-transform: uppercase; letter-spacing: 1px;
+      border-bottom: 1px solid rgba(102,187,106,0.2); padding-bottom: 4px;
+    }
+    .ctrl-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 0; font-size: 12px;
+    }
+    .ctrl-key {
+      min-width: 110px; color: #4fc3f7; font-weight: 600;
+      background: rgba(79,195,247,0.08); padding: 2px 8px;
+      border-radius: 4px; text-align: center; font-size: 11px;
+    }
+    .ctrl-desc { color: #aaa; flex: 1; }
+    .ctrl-blender { color: #666; font-size: 10px; font-style: italic; }
+    
+    /* Floating toggle button */
+    #controls-toggle {
+      position: absolute; bottom: 12px; right: 12px;
+      background: rgba(20, 20, 40, 0.85); border: 1px solid rgba(79,195,247,0.3);
+      border-radius: 8px; padding: 6px 12px; color: #4fc3f7;
+      font-size: 12px; cursor: pointer; pointer-events: auto;
+      backdrop-filter: blur(8px); transition: all 0.15s;
+    }
+    #controls-toggle:hover { background: rgba(79,195,247,0.15); }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="sculpt-canvas"></canvas>
+    
+    <div id="hud">
+      <!-- Top bar: tools + stats -->
+      <div id="top-bar">
+        <div id="tool-panel">
+          <button class="tool-btn active" data-tool="inflate" title="整形 (Inflate)">
+            <span class="icon">⬆</span>
+            <span class="label">整形</span>
+          </button>
+          <button class="tool-btn" data-tool="smooth" title="平滑 (Smooth)">
+            <span class="icon">〰</span>
+            <span class="label">平滑</span>
+          </button>
+          <button class="tool-btn" data-tool="crease" title="切割 (Crease)">
+            <span class="icon">✂</span>
+            <span class="label">切割</span>
+          </button>
+          <button class="tool-btn" data-tool="grab" title="抓取 (Grab)">
+            <span class="icon">✋</span>
+            <span class="label">抓取</span>
+          </button>
+          <button class="tool-btn" data-tool="flatten" title="壓平 (Flatten)">
+            <span class="icon">⏹</span>
+            <span class="label">壓平</span>
+          </button>
+        </div>
+        
+        <div id="stats-panel">
+          <div class="stat">🔵 頂點: <span class="val" id="vert-count">0</span></div>
+          <div class="stat">🔺 面: <span class="val" id="face-count">0</span></div>
+          <div class="stat">⏱ 筆刷: <span class="val" id="stroke-count">0</span></div>
+        </div>
+      </div>
+      
+      <!-- Model selector -->
+      <div id="model-selector">
+        <label>模型:</label>
+        <button class="model-btn active" data-model="sphere" title="球體">
+          ⬤<span class="name">球體</span>
+        </button>
+        <button class="model-btn" data-model="head" title="頭部">
+          🗣<span class="name">頭部</span>
+        </button>
+        <button class="model-btn" data-model="torso" title="軀幹">
+          🫁<span class="name">軀幹</span>
+        </button>
+        <button class="model-btn" data-model="arm" title="手臂">
+          💪<span class="name">手臂</span>
+        </button>
+        <button class="model-btn" data-model="hand" title="手掌">
+          ✋<span class="name">手掌</span>
+        </button>
+        <button class="model-btn" data-model="ai_bust" title="AI 半身像">
+          🗿<span class="name">AI 半身像</span>
+        </button>
+        <button class="model-btn" data-model="ai_mask" title="AI 面具">
+          🎭<span class="name">AI 面具</span>
+        </button>
+        <button class="model-btn" data-model="ai_golem" title="AI 石像">
+          🪨<span class="name">AI 石像</span>
+        </button>
+        <button class="model-btn" data-model="ai_relic" title="AI 遺物">
+          🏺<span class="name">AI 遺物</span>
+        </button>
+        <button class="model-btn" data-model="ai_scan" title="AI 掃描">
+          📸<span class="name">AI 掃描</span>
+        </button>
+        <button class="model-btn" data-model="cube" title="方塊">
+          ◼<span class="name">方塊</span>
+        </button>
+        <button class="model-btn" data-model="cylinder" title="圓柱">
+          ⬮<span class="name">圓柱</span>
+        </button>
+        <button class="model-btn" data-model="torus" title="環形">
+          ◎<span class="name">環形</span>
+        </button>
+      </div>
+      
+      <!-- Brush settings -->
+      <div id="brush-panel">
+        <div class="brush-control">
+          <label>半徑</label>
+          <input type="range" id="brush-radius" min="0.1" max="2.0" step="0.05" value="0.6">
+          <span class="value" id="radius-val">0.6</span>
+        </div>
+        <div class="brush-control">
+          <label>強度</label>
+          <input type="range" id="brush-strength" min="0.01" max="0.15" step="0.005" value="0.05">
+          <span class="value" id="strength-val">0.05</span>
+        </div>
+        <div class="brush-control">
+          <label>對稱</label>
+          <input type="range" id="brush-mirror" min="0" max="1" step="1" value="1">
+          <span class="value" id="mirror-val">X</span>
+        </div>
+      </div>
+      
+      <!-- Info panel -->
+      <div id="info-panel">
+        <h3>🎨 Blender 雕刻學習</h3>
+        <p id="tool-desc">選擇工具，在模型上拖曳來雕刻。</p>
+        <p class="tip" id="tool-tip">💡 提示：按 1-5 切換工具，[ ] 調整筆刷大小</p>
+        <div id="mouse-hints" style="margin-top:6px;font-size:10px;color:#777;line-height:1.6">
+          <div>🖱 <b style="color:#4fc3f7">左鍵拖曳</b> 雕刻筆刷</div>
+          <div>🖱 <b style="color:#4fc3f7">Shift+左鍵</b> 直線筆刷</div>
+          <div>🖱 <b style="color:#4fc3f7">Ctrl+左鍵</b> 反轉筆刷效果</div>
+          <div>🖱 <b style="color:#4fc3f7">中鍵拖曳</b> 環繞旋轉（Orbit）</div>
+          <div>🖱 <b style="color:#4fc3f7">Shift+中鍵</b> 平移（Pan）</div>
+          <div>🖱 <b style="color:#4fc3f7">右鍵拖曳</b> 旋轉視角</div>
+          <div>🖱 <b style="color:#4fc3f7">滾輪</b> 縮放</div>
+          <div>🖱 <b style="color:#4fc3f7">Shift+滾輪</b> 筆刷強度</div>
+          <div>🖱 <b style="color:#4fc3f7">Alt+滾輪</b> 筆刷大小</div>
+        </div>
+      </div>
+      
+      <!-- Reference panel -->
+      <div id="ref-panel">
+        <div id="ref-header">
+          <h3>📐 參考圖</h3>
+          <button id="ref-toggle">▸</button>
+        </div>
+        <div class="ref-content">
+          <div class="ref-view-controls">
+            <button class="ref-view-btn active" data-view="sync">🔄 同步視角</button>
+            <button class="ref-view-btn" data-view="front">正面</button>
+            <button class="ref-view-btn" data-view="side">側面</button>
+            <button class="ref-view-btn" data-view="top">頂視</button>
+          </div>
+          <div class="ref-canvas-wrap">
+            <canvas id="ref-canvas"></canvas>
+          </div>
+          <div class="ref-info">
+            <div class="ref-name" id="ref-name">球體</div>
+            <div class="ref-desc" id="ref-desc">基礎雕刻練習。對稱雕出五官、肌肉起伏。</div>
+            <ul class="ref-tips" id="ref-tips">
+              <li>• 用整形筆刷堆出基本形體</li>
+              <li>• 平滑筆刷柔化過渡面</li>
+              <li>• 切割筆刷刻出輪廓線</li>
+            </ul>
+            <div class="ref-parts" id="ref-parts">
+              关键部位: <span>顱骨輪廓 · 眉弓 · 顴骨 · 下頷線</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tutorial steps panel -->
+      <div id="tutorial-panel" class="collapsed">
+        <div id="tut-header">
+          <h3>📝 示範步驟</h3>
+          <button id="tut-toggle">▸</button>
+        </div>
+        <div class="tut-content">
+          <div class="tut-progress" id="tut-progress"></div>
+          <div class="tut-step-info">
+            <div class="tut-step-num" id="tut-step-num">步驟 1 / 5</div>
+            <div class="tut-step-title" id="tut-step-title">基本形體</div>
+            <div class="tut-step-desc" id="tut-step-desc">用整形筆刷堆出頭部基本輪廓。</div>
+            <span class="tut-step-tool" id="tut-step-tool">⬆ 整形</span>
+          </div>
+          <div class="tut-controls">
+            <button class="tut-btn" id="tut-prev">◀ 上一步</button>
+            <button class="tut-btn primary" id="tut-play">▶ 播放</button>
+            <button class="tut-btn" id="tut-next">下一步 ▶</button>
+            <button class="tut-btn" id="tut-reset">↺ 重設</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Controls reference toggle button -->
+      <button id="controls-toggle">⌨ 操作參考</button>
+      
+      <!-- Controls reference panel -->
+      <div id="controls-ref">
+        <div id="controls-ref-header">
+          <h2>⌨ Blender 雕刻操作參考</h2>
+          <button id="controls-ref-close">✕</button>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>🖱 滑鼠 — 雕刻</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">左鍵拖曳</span>
+            <span class="ctrl-desc">筆刷雕刻</span>
+            <span class="ctrl-blender">Sculpt paint</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+左鍵</span>
+            <span class="ctrl-desc">直線筆刷（從起點拉直線）</span>
+            <span class="ctrl-blender">Linear stroke</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Ctrl+左鍵</span>
+            <span class="ctrl-desc">反轉筆刷效果（整形↔切割）</span>
+            <span class="ctrl-blender">Invert brush</span>
+          </div>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>🖱 滑鼠 — 視角</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">中鍵拖曳</span>
+            <span class="ctrl-desc">環繞旋轉（Orbit）</span>
+            <span class="ctrl-blender">Orbit view</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+中鍵</span>
+            <span class="ctrl-desc">平移（Pan）</span>
+            <span class="ctrl-blender">Pan view</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">右鍵拖曳</span>
+            <span class="ctrl-desc">旋轉視角</span>
+            <span class="ctrl-blender">Orbit view</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">滾輪</span>
+            <span class="ctrl-desc">縮放（Zoom）</span>
+            <span class="ctrl-blender">Zoom view</span>
+          </div>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>🖱 滑鼠 — 筆刷調整</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+滾輪</span>
+            <span class="ctrl-desc">筆刷強度</span>
+            <span class="ctrl-blender">Brush strength</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Alt+滾輪</span>
+            <span class="ctrl-desc">筆刷大小</span>
+            <span class="ctrl-blender">Brush size</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">[ / ]</span>
+            <span class="ctrl-desc">筆刷大小 -/+</span>
+            <span class="ctrl-blender">Brush size</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+R</span>
+            <span class="ctrl-desc">筆刷大小 +</span>
+            <span class="ctrl-blender">Brush size</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+F</span>
+            <span class="ctrl-desc">筆刷強度 +</span>
+            <span class="ctrl-blender">Brush strength</span>
+          </div>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>⌨ 鍵盤 — 工具</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">1</span>
+            <span class="ctrl-desc">整形筆刷（Inflate）</span>
+            <span class="ctrl-blender">Inflate brush</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">2</span>
+            <span class="ctrl-desc">平滑筆刷（Smooth）</span>
+            <span class="ctrl-blender">Smooth brush</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">3</span>
+            <span class="ctrl-desc">切割筆刷（Crease）</span>
+            <span class="ctrl-blender">Crease brush</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">4</span>
+            <span class="ctrl-desc">抓取筆刷（Grab）</span>
+            <span class="ctrl-blender">Grab brush</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">5</span>
+            <span class="ctrl-desc">壓平筆刷（Flatten）</span>
+            <span class="ctrl-blender">Flatten brush</span>
+          </div>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>⌨ 鍵盤 — 對稱與顯示</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">X / Y / Z</span>
+            <span class="ctrl-desc">軸對稱切換（可多軸）</span>
+            <span class="ctrl-blender">X-Mirror / Y-Mirror / Z-Mirror</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">F</span>
+            <span class="ctrl-desc">線框顯示/隱藏</span>
+            <span class="ctrl-blender">Wireframe toggle</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">H</span>
+            <span class="ctrl-desc">筆刷指示器開關</span>
+            <span class="ctrl-blender">Brush indicator</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">N</span>
+            <span class="ctrl-desc">統計面板</span>
+            <span class="ctrl-blender">Sidebar (N-panel)</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">T</span>
+            <span class="ctrl-desc">工具列</span>
+            <span class="ctrl-blender">Toolbar (T-panel)</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">.</span>
+            <span class="ctrl-desc">筆刷設定面板</span>
+            <span class="ctrl-blender">Brush settings</span>
+          </div>
+        </div>
+        
+        <div class="ctrl-section">
+          <h3>⌨ 鍵盤 — 模型與視角</h3>
+          <div class="ctrl-row">
+            <span class="ctrl-key">A</span>
+            <span class="ctrl-desc">重置模型</span>
+            <span class="ctrl-blender">Reset mesh</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">M / Shift+M</span>
+            <span class="ctrl-desc">切換雕刻模型</span>
+            <span class="ctrl-blender">Switch model</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Shift+C</span>
+            <span class="ctrl-desc">重設視角</span>
+            <span class="ctrl-blender">View all / Reset view</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Ctrl+Z</span>
+            <span class="ctrl-desc">Undo</span>
+            <span class="ctrl-blender">Undo</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">Ctrl+Y</span>
+            <span class="ctrl-desc">Redo</span>
+            <span class="ctrl-blender">Redo</span>
+          </div>
+          <div class="ctrl-row">
+            <span class="ctrl-key">?</span>
+            <span class="ctrl-desc">顯示/隱藏此說明</span>
+            <span class="ctrl-blender">This help</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Ready screen -->
+      <div id="ready-screen">
+        <h1>Sculpt Studio</h1>
+        <div class="subtitle">Blender 雕刻學習遊戲</div>
+        <div class="description">
+          在 3D 模型上练习 Blender 雕刻技巧。<br>
+          使用<strong>整形</strong>堆疊黏土、<strong>平滑</strong>柔化表面、<strong>切割</strong>刻出細節。<br>
+          頂部列可切換 8 種模型（球體、頭部、軀幹、手臂、手掌、方塊、圓柱、環形）。<br>
+          目標：把模型雕成你想像中的形狀！
+        </div>
+        <div class="keys">
+          <div class="key-group">
+            <div class="key">🖱 左鍵</div>
+            <div class="desc">雕刻筆刷</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+左鍵</div>
+            <div class="desc">直線筆刷</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Ctrl+左鍵</div>
+            <div class="desc">反轉筆刷</div>
+          </div>
+          <div class="key-group">
+            <div class="key">🖱 中鍵</div>
+            <div class="desc">環繞旋轉</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+中鍵</div>
+            <div class="desc">平移</div>
+          </div>
+          <div class="key-group">
+            <div class="key">🖱 右鍵</div>
+            <div class="desc">旋轉視角</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Scroll</div>
+            <div class="desc">縮放</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+Scroll</div>
+            <div class="desc">筆刷強度</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Alt+Scroll</div>
+            <div class="desc">筆刷大小</div>
+          </div>
+          <div class="key-group">
+            <div class="key">1-5</div>
+            <div class="desc">切換工具</div>
+          </div>
+          <div class="key-group">
+            <div class="key">[ ]</div>
+            <div class="desc">筆刷大小</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+R</div>
+            <div class="desc">筆刷大小+</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+F</div>
+            <div class="desc">筆刷強度+</div>
+          </div>
+          <div class="key-group">
+            <div class="key">X / Y / Z</div>
+            <div class="desc">軸對稱</div>
+          </div>
+          <div class="key-group">
+            <div class="key">F</div>
+            <div class="desc">線框切換</div>
+          </div>
+          <div class="key-group">
+            <div class="key">H</div>
+            <div class="desc">筆刷指示器</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Shift+C</div>
+            <div class="desc">重設視角</div>
+          </div>
+          <div class="key-group">
+            <div class="key">Ctrl+Z / Y</div>
+            <div class="desc">Undo / Redo</div>
+          </div>
+          <div class="key-group">
+            <div class="key">A</div>
+            <div class="desc">重置模型</div>
+          </div>
+          <div class="key-group">
+            <div class="key">N / T / .</div>
+            <div class="desc">面板切換</div>
+          </div>
+          <div class="key-group">
+            <div class="key">?</div>
+            <div class="desc">快捷鍵說明</div>
+          </div>
+        </div>
+        <button class="start-btn" id="start-btn">開始雕刻</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  
+  <script type="module">
+    // Dynamic import with cache bust
+    import('./sculpt.js?t=' + Date.now());
+  </script>
+</body>
+</html>

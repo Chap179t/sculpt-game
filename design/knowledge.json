@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "Weak pieces cannot safely cover every marked stretch in a connected route.",
+      "misconception": "Using a light piece on a marked stretch can make the whole route fail its simulation.",
+      "source": "Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.",
+      "accuracy": "simplified",
+      "dependsOn": []
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "statement": "A submitted route must reach the destination within the total cost budget.",
+      "misconception": "Spend the budget before finishing the route, or submit it when a connection still has a gap.",
+      "source": "Package game/data/domain.source.txt and game/data/rules.json. The simulation uses discrete, simplified units.",
+      "accuracy": "simplified",
+      "dependsOn": []
+    }
+  ]
+}

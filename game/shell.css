@@ -1,0 +1,60 @@
+:root {
+  --safe: clamp(var(--ga-space-md), 2.6vw, var(--ga-space-xl));
+  --body-size: max(var(--ga-type-body), var(--ga-type-readable));
+  --tutorial-top: clamp(132px, 21vh, 174px);
+}
+html, body { width: 100%; min-height: 100dvh; margin: 0; }
+body { font-size: var(--body-size); }
+h1, h2, p { margin: 0; }
+#stage { position: fixed; inset: 0; overflow: clip; isolation: isolate; }
+#stage > canvas, #scenery, #objects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#objects { z-index: 2; }
+#scenery { z-index: 1; }
+#mast { position: absolute; inset: var(--safe) var(--safe) auto; z-index: 4; pointer-events: none; }
+#mast h1 { width: fit-content; max-width: 100%; color: var(--ga-ink); font-size: var(--ga-type-display); line-height: .98; }
+.goal { width: fit-content; max-width: 100%; margin-top: var(--ga-space-xs); font-weight: var(--ga-weight); }
+#settings { position: absolute; right: 0; top: 0; display: flex; gap: var(--ga-space-xs); pointer-events: auto; }
+#stats { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ga-space-xs); margin-top: var(--ga-space-sm); }
+.measure { font-weight: var(--ga-weight); color: var(--ga-ink); background: var(--ga-surface); padding: var(--ga-space-xs) var(--ga-space-sm); font-variant-numeric: tabular-nums; }
+.measure[data-ga-level="danger"] { color: var(--ga-on-accent); background: var(--ga-danger); }
+.measure b { margin-inline-start: var(--ga-space-xs); }
+.annotation, .target { position: absolute; translate: -50% -50%; }
+.annotation { text-align: center; color: var(--ga-ink); background: var(--ga-surface); padding: var(--ga-space-xs) var(--ga-space-sm); line-height: 1.15; }
+.target { pointer-events: auto; line-height: 1.1; }
+.target.idle { width: max-content; max-width: 105px; white-space: nowrap; }
+.target .symbol { display: inline-block; margin-inline-end: var(--ga-space-xs); }
+.action-sub { display: block; margin-top: var(--ga-space-xs); font-size: max(var(--ga-type-small), var(--ga-type-body)); }
+#news { position: absolute; z-index: 3; left: var(--safe); bottom: var(--safe); max-width: min(78vw, 540px); pointer-events: none; }
+#end, #menu, #ready { position: absolute; z-index: 12; left: 50%; top: 50%; translate: -50% -50%; width: min(460px, calc(100% - 34px)); text-align: center; }
+#end::before, #menu::before, #ready::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 100vmax var(--veil); pointer-events: none; }
+#end :is(p,h2), #menu h2, #ready :is(p,h2) { margin-bottom: var(--ga-space-sm); }
+#end h2, #menu h2, #ready h2 { font-size: var(--ga-type-title); line-height: 1; }
+#end button, #menu button, #ready button { width: auto; text-align: center; }
+#ready #rules { max-width: 42ch; margin-inline: auto; }
+html:is([data-ga-state="ready"], [data-ga-state="paused"]) .ga-tutorial { visibility: hidden; }
+#tally { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ga-space-xs); margin-block: var(--ga-space-md); }
+.seal { margin: 0 auto var(--ga-space-sm); width: 60px; height: 60px; border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-icon, var(--ga-radius-edge)); background: var(--ga-success); position: relative; }
+.seal::before { content: ""; position: absolute; inset: 16px 14px 20px 14px; border: solid var(--ga-surface); border-width: 0 var(--ga-border) var(--ga-border) 0; rotate: 45deg; }
+[data-status="lost"] .seal { background: var(--ga-danger); }
+[data-status="lost"] .seal::before { inset: 27px 14px; border: 0; background: var(--ga-surface); rotate: 0deg; }
+:root { --veil-local: color-mix(in srgb, var(--ga-night) 48%, transparent); }
+#end::before, #menu::before, #ready::before { --veil: var(--veil-local); }
+.annotation.speech { width: min(180px, 48vw); display: flex; align-items: center; gap: var(--ga-space-xs); text-align: start;
+  translate: -50% -100%; border: var(--ga-border) solid var(--ga-ink); border-radius: var(--ga-radius-edge);
+  box-shadow: var(--ga-shadow); font-size: max(var(--ga-type-small), var(--ga-type-body)); }
+.annotation.speech canvas { flex: 0 0 25px; width: 25px; height: 25px; }
+.annotation.speech::after { content: ""; position: absolute; left: calc(50% - 4px + var(--tail, 0px)); bottom: -5px;
+  width: 8px; height: 8px; rotate: 45deg; border-right: var(--ga-border) solid var(--ga-ink);
+  border-bottom: var(--ga-border) solid var(--ga-ink); background: var(--ga-surface); }
+@media (max-width: 679px) {
+  :root { --tutorial-top: 168px; }
+  #mast { top: calc(44px + var(--ga-space-sm)); }
+  #mast h1 { font-size: var(--ga-type-title); }
+  #settings { top: calc(-44px - var(--ga-space-xs)); }
+  #stats { margin-top: var(--ga-space-xs); }
+  #news { bottom: max(var(--ga-space-sm), env(safe-area-inset-bottom)); max-width: calc(100% - 24px); }
+}
+@media (max-height: 500px) and (min-width: 680px) { :root { --tutorial-top: 102px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+}

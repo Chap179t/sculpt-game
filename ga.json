@@ -1,0 +1,377 @@
+{
+  "id": "sculpt-game",
+  "title": "Sculpt Studio",
+  "version": "0.1.0",
+  "engine": "plain",
+  "genre": "Builder Sandbox",
+  "workflow": "builder-route",
+  "entry": "game/index.html",
+  "domain": "electric",
+  "knowledgeGoal": "Find a connected route that satisfies terrain requirements within a cost budget.",
+  "minutes": 10,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "look": {
+    "style": "blueprint",
+    "dimension": "2d",
+    "stylisation": "Builder Sandbox",
+    "camera": "Top-down work board showing candidate links and the finished path",
+    "palette": [
+      "#f3e9be",
+      "#fcf5dc",
+      "#26493d",
+      "#27624d",
+      "#ffffff",
+      "#8e302e",
+      "#34694d",
+      "#8aa477",
+      "#354f39",
+      "#b0bc82"
+    ],
+    "conceit": "electric"
+  },
+  "art": {
+    "line": "code"
+  },
+  "onboarding": {
+    "firstAction": "place-1-0"
+  },
+  "firstlook": {
+    "zh-CN": {
+      "about": [
+        "点亮公园",
+        "给公园路灯接线"
+      ],
+      "goal": [
+        "点亮 13 条园路。"
+      ],
+      "firstAction": [
+        "普通线",
+        "中间的接点"
+      ],
+      "confirmed": [
+        "第一段线接好了。"
+      ],
+      "nextAction": [
+        "粗线",
+        "红色接点"
+      ]
+    },
+    "en": {
+      "about": [
+        "Sculpt Studio",
+        "Light the Park",
+        "Lighting park paths"
+      ],
+      "goal": [
+        "Light 13 park paths."
+      ],
+      "firstAction": [
+        "Wire",
+        "middle socket"
+      ],
+      "confirmed": [
+        "First wire in place."
+      ],
+      "nextAction": [
+        "Heavy wire",
+        "red socket"
+      ]
+    }
+  },
+  "anim": {
+    "cases": [
+      {
+        "id": "opening-place-1-0",
+        "seed": 1,
+        "prefix": [],
+        "action": "place-1-0"
+      },
+      {
+        "id": "opening-place-1-1",
+        "seed": 1,
+        "prefix": [],
+        "action": "place-1-1"
+      },
+      {
+        "id": "opening-place-2-0",
+        "seed": 1,
+        "prefix": [],
+        "action": "place-2-0"
+      },
+      {
+        "id": "opening-place-0-0",
+        "seed": 1,
+        "prefix": [
+          "place-1-0"
+        ],
+        "action": "place-0-0"
+      },
+      {
+        "id": "opening-place-0-1",
+        "seed": 1,
+        "prefix": [
+          "place-1-0"
+        ],
+        "action": "place-0-1"
+      },
+      {
+        "id": "opening-place-2-1",
+        "seed": 1,
+        "prefix": [
+          "place-1-0"
+        ],
+        "action": "place-2-1"
+      },
+      {
+        "id": "opening-undo",
+        "seed": 1,
+        "prefix": [
+          "place-1-0"
+        ],
+        "action": "undo"
+      },
+      {
+        "id": "opening-test",
+        "seed": 1,
+        "prefix": [
+          "place-1-0"
+        ],
+        "action": "test"
+      },
+      {
+        "id": "commission-next",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test"
+        ],
+        "action": "next"
+      },
+      {
+        "id": "commission-place-0-0",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-0-0"
+      },
+      {
+        "id": "commission-place-0-1",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-0-1"
+      },
+      {
+        "id": "commission-place-1-0",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-1-0"
+      },
+      {
+        "id": "commission-place-1-1",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-1-1"
+      },
+      {
+        "id": "commission-place-2-0",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-2-0"
+      },
+      {
+        "id": "commission-place-2-1",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next"
+        ],
+        "action": "place-2-1"
+      },
+      {
+        "id": "commission-undo",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next",
+          "place-1-0"
+        ],
+        "action": "undo"
+      },
+      {
+        "id": "commission-test",
+        "seed": 1,
+        "prefix": [
+          "place-1-0",
+          "test",
+          "next",
+          "place-1-0"
+        ],
+        "action": "test"
+      }
+    ]
+  },
+  "i18n": {
+    "default": "zh-CN",
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "integer"
+        },
+        "good": {
+          "type": "integer"
+        },
+        "bad": {
+          "type": "integer"
+        },
+        "target": {
+          "type": "integer"
+        },
+        "cost": {
+          "type": "integer"
+        },
+        "weak": {
+          "type": "integer"
+        },
+        "moves": {
+          "type": "integer"
+        },
+        "budget": {
+          "type": "integer"
+        },
+        "tolerance": {
+          "type": "integer"
+        },
+        "stars": {
+          "type": "integer"
+        },
+        "board": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "review": {
+          "type": "boolean"
+        }
+      }
+    },
+    "actionSpace": {
+      "place-0-0": {},
+      "place-0-1": {},
+      "place-1-0": {},
+      "place-1-1": {},
+      "place-2-0": {},
+      "place-2-1": {},
+      "undo": {},
+      "test": {},
+      "next": {},
+      "wait": {}
+    },
+    "seats": {
+      "mode": "turn",
+      "ids": [
+        "player"
+      ]
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2
+      ],
+      "defaultDifficulty": 2,
+      "scenarios": [
+        "solo"
+      ],
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "budgeted-network-planning",
+        "description": "Find a connected route that satisfies terrain requirements within a cost budget.",
+        "eval": {
+          "split": "heldout",
+          "scenario": "solo",
+          "metrics": [
+            "verified success",
+            "successful rounds"
+          ]
+        },
+        "leakCheck": "Change unrevealed future rounds and RNG while keeping the current round visible."
+      }
+    ]
+  }
+}

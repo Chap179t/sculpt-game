@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "beats": [
+    {
+      "id": "opening",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "newConcepts": [
+        "Weak pieces cannot safely cover every marked stretch in a connected route.",
+        "A submitted route must reach the destination within the total cost budget."
+      ],
+      "rules": [
+        "K1",
+        "K2"
+      ],
+      "goal": "Find a connected route that satisfies terrain requirements within a cost budget."
+    },
+    {
+      "id": "commission",
+      "kind": "practise",
+      "intendedDifficulty": 1,
+      "newConcepts": [],
+      "rules": [
+        "K1",
+        "K2"
+      ],
+      "goal": "Find a connected route that satisfies terrain requirements within a cost budget."
+    },
+    {
+      "id": "handover",
+      "kind": "climax",
+      "intendedDifficulty": 3,
+      "newConcepts": [],
+      "rules": [
+        "K1",
+        "K2"
+      ],
+      "goal": "Find a connected route that satisfies terrain requirements within a cost budget."
+    }
+  ],
+  "sessionMinutes": 10
+}
